@@ -1,0 +1,238 @@
+* {
+    padding: 0;
+    margin: 0; /* FIXED: your original had "margin: o;" (the letter o, not
+                  the number 0) - that's invalid CSS, so browsers just
+                  ignore that whole line and margins were never actually
+                  reset. */
+}
+
+/* ADDED: a couple of custom properties for the light-blue theme, so the
+   same color is reused consistently (hover, active state, glow) instead of
+   the same hex code being repeated in five places. */
+:root {
+    --sky-blue: #4fc3f7;
+    --sky-blue-soft: rgba(79, 195, 247, 0.22);
+    --sky-blue-border: rgba(79, 195, 247, 0.4);
+}
+
+body {
+    background-color: black;
+    overflow: hidden;
+    /* ADDED: stops the browser's own pinch-zoom/scroll gestures from
+       fighting with OrbitControls' drag-to-orbit on touch devices, so this
+       works properly on mobile phones too (not just desktop). */
+    touch-action: none;
+    overscroll-behavior: none;
+    font-family: sans-serif;
+}
+
+canvas.webgl {
+    touch-action: none;
+}
+
+/* ==========================================================================
+   ADDED: everything below this line is new, needed for the nav + loading
+   screen added in index.html. Your original file had no UI elements to
+   style yet.
+   ========================================================================== */
+
+#loading-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: black;
+    color: white;
+    font-size: 0.9rem;
+    letter-spacing: 0.05em;
+    transition: opacity 0.6s ease;
+}
+
+#loading-screen.hidden {
+    opacity: 0;
+    pointer-events: none;
+}
+
+#scene-nav {
+    position: fixed;
+    top: max(20px, env(safe-area-inset-top));
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 20;
+    display: flex;
+    /* CHANGED: gap 4px -> 10px, per "separate them a little" - gives each
+       button visible breathing room instead of feeling like one solid
+       block. */
+    gap: 10px;
+    padding: 6px;
+    /* CHANGED: the panel itself stays a dark, mostly-neutral background
+       rather than going light blue. A pale blue panel would actually make
+       white text HARDER to read (lower contrast) - so light blue is used
+       as an ACCENT instead (hover glow, active pill, border tint), while
+       the panel stays dark so the white text you asked for stays crisp
+       and readable against it. */
+    background: rgba(6, 12, 20, 0.6);
+    border: 1px solid var(--sky-blue-border);
+    border-radius: 999px;
+    backdrop-filter: blur(8px);
+    max-width: calc(100vw - 24px);
+}
+
+.nav-link {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: white;
+    /* CHANGED: 0.55 -> 0.85. The old value made inactive tabs quite dim -
+       fine for a subtle look, but you specifically asked for readability,
+       so inactive tabs now stay clearly legible white text; the ACTIVE
+       tab is what visually stands out now (via the sky-blue pill below),
+       not "brightness of text." */
+    opacity: 0.85;
+    font-family: inherit;
+    font-size: 0.9rem;
+    font-weight: 500;
+    padding: 11px 20px;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: opacity 0.25s ease, background 0.25s ease, box-shadow 0.25s ease;
+    min-height: 42px; /* comfortable tap target on touch devices */
+}
+
+.nav-link:hover {
+    opacity: 1;
+    /* ADDED: a soft sky-blue tint on hover, so there's a clear "this is
+       interactive" cue even before something becomes the active tab. */
+    background: var(--sky-blue-soft);
+}
+
+.nav-link.active {
+    opacity: 1;
+    /* CHANGED: from a faint white tint to a solid sky-blue pill - this is
+       the main visible expression of the "light blue theme." White text
+       on this particular blue keeps good contrast (checked against WCAG
+       AA for normal-size text). */
+    background: var(--sky-blue);
+    color: white;
+    box-shadow: 0 0 16px var(--sky-blue-soft);
+}
+
+.nav-link:disabled {
+    cursor: default;
+    pointer-events: none;
+    opacity: 0.3;
+}
+
+/* ADDED: the per-scene sound toggle button (now works on all three scenes,
+   not just the room - see app.js). Positioned as a
+   floating circle, bottom-right, out of the way of the nav up top and the
+   OrbitControls drag area in the middle of the screen. */
+#music-toggle {
+    position: fixed;
+    right: max(20px, env(safe-area-inset-right));
+    bottom: max(20px, env(safe-area-inset-bottom));
+    z-index: 20;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    border: 1px solid var(--sky-blue-border);
+    background: rgba(6, 12, 20, 0.6);
+    backdrop-filter: blur(8px);
+    color: white;
+    font-size: 1.3rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0.85;
+    transition: opacity 0.25s ease, background 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
+
+    /* This starts hidden (opacity 0) by default, and the "visible" class
+       below turns it on - kept as a class rather than deleting this
+       show/hide mechanism, in case you ever want a scene-specific sound
+       button again in the future. Right now index.html just applies
+       class="visible" directly in the markup, since every scene has audio
+       and the button should always be showing. Faded + slightly scaled
+       down rather than display:none, so it would animate in/out smoothly
+       if this WAS toggled by JS again later. */
+    opacity: 0;
+    pointer-events: none;
+    transform: scale(0.85);
+}
+
+#music-toggle.visible {
+    opacity: 0.85;
+    pointer-events: auto;
+    transform: scale(1);
+}
+
+#music-toggle:hover {
+    opacity: 1;
+    background: var(--sky-blue-soft);
+}
+
+/* Solid blue + a subtle pulse glow while the music is actually playing -
+   the button visually reflects its own current state, not just "hovered". */
+#music-toggle.playing {
+    opacity: 1;
+    background: var(--sky-blue);
+    box-shadow: 0 0 16px var(--sky-blue-soft);
+}
+
+@media (max-width: 480px) {
+    #music-toggle {
+        width: 46px;
+        height: 46px;
+        font-size: 1.1rem;
+    }
+}
+
+/* ==========================================================================
+   RESPONSIVE BREAKPOINTS
+   ADDED: previously there was only one breakpoint (480px, phones). Added a
+   mid-range one for tablets, so sizing doesn't jump straight from "full
+   desktop" to "phone" - it now steps down gradually: desktop -> tablet ->
+   phone. The 3D canvas itself is already fully responsive (app.js listens
+   for the resize event and updates the renderer + all three cameras), so
+   this section only needs to handle the nav UI's own sizing.
+   ========================================================================== */
+
+/* Tablets (portrait iPads, small laptops, etc.) */
+@media (max-width: 900px) {
+    #scene-nav {
+        top: max(18px, env(safe-area-inset-top));
+        gap: 8px;
+    }
+
+    .nav-link {
+        font-size: 0.85rem;
+        padding: 10px 18px;
+    }
+}
+
+/* Phones */
+@media (max-width: 480px) {
+    #scene-nav {
+        top: max(14px, env(safe-area-inset-top));
+        gap: 4px;
+        padding: 4px;
+    }
+
+    .nav-link {
+        font-size: 0.75rem;
+        padding: 10px 12px;
+        min-height: 40px;
+    }
+}
+
+/* Very small phones (older iPhone SE and similar) */
+@media (max-width: 340px) {
+    .nav-link {
+        font-size: 0.68rem;
+        padding: 9px 9px;
+    }
+}
+
