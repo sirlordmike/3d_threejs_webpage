@@ -389,8 +389,8 @@ document.querySelectorAll('.nav-link').forEach((button) => {
 });
 
 // ============================================================================
-// SCENE AMBIENCE - a short, seamlessly-looped audio clip per scene, toggled
-// on/off with the speaker button added in index.html.
+// SCENE AMBIENCE - a short, seamlessly-looped audio clip per scene, ON by
+// default, toggled off/on with the speaker button added in index.html.
 // ============================================================================
 // Each clip was created from your original recordings using ffmpeg: trimmed
 // down to a short window, then the tail was faded out while the head faded
@@ -398,9 +398,8 @@ document.querySelectorAll('.nav-link').forEach((button) => {
 // instead of the clip abruptly jumping back to its start every time it
 // loops). Expected files, sitting alongside your .glb files:
 //   cage_loop.mp3  (~8.5s, made from the full original 10s clip)
-//   room_loop.mp3  (~7s, taken from the middle of a new salsa clip you
-//                    supplied - vjgalaxy-salsa-intro-03-522527.mp3, ~40s
-//                    total, so this starts around the 16s mark)
+//   room_loop.mp3  (~16s, matches the park clip's length per your request -
+//                    taken from the middle of vjgalaxy-salsa-intro-03-522527.mp3)
 //   park_loop.mp3  (~16s, an excerpt from the original 2-minute track)
 // If you rename any of them, just update the matching line below.
 const sceneAudio = {
@@ -415,44 +414,77 @@ for (const key in sceneAudio) {
 
 const soundToggleButton = document.getElementById('music-toggle');
 
+// CHANGED: sound now defaults to ON (soundEnabled = true), instead of every
+// scene switch forcing it back off. This flag tracks what the PERSON wants
+// (on or off) - independent of whether a given browser actually allowed a
+// particular play() call to go through - so their preference carries across
+// scene switches until they click the button themselves.
+let soundEnabled = true;
+
+// The button's visual state (the "playing" class, aria-pressed) is kept in
+// sync with the ACTUAL audio element via these 'play'/'pause' event
+// listeners, rather than by manually toggling classes at every call site
+// that might start/stop audio. This is more robust: no matter WHY an audio
+// element started or stopped (a click, a scene switch, or the browser
+// silently blocking an autoplay attempt), the button always ends up
+// reflecting what's really happening, instead of what we assumed would
+// happen.
+function syncSoundButtonUI() {
+    const isPlaying = !sceneAudio[activeSceneKey].paused;
+    soundToggleButton.classList.toggle('playing', isPlaying);
+    soundToggleButton.setAttribute('aria-pressed', String(isPlaying));
+}
+for (const key in sceneAudio) {
+    sceneAudio[key].addEventListener('play', syncSoundButtonUI);
+    sceneAudio[key].addEventListener('pause', syncSoundButtonUI);
+}
+
 soundToggleButton.addEventListener('click', () => {
+    soundEnabled = !soundEnabled;
     const audio = sceneAudio[activeSceneKey];
-    if (audio.paused) {
+    if (soundEnabled) {
         // .play() returns a Promise that can reject (e.g. if the browser
         // blocks it, or the file is missing/still loading) - catching it
         // avoids an unhandled-promise-rejection warning in the console.
         audio.play().catch((error) => console.warn(`Could not play the ${activeSceneKey} scene's audio - check the file exists.`, error));
-        soundToggleButton.classList.add('playing');
-        soundToggleButton.setAttribute('aria-pressed', 'true');
     } else {
         audio.pause();
-        soundToggleButton.classList.remove('playing');
-        soundToggleButton.setAttribute('aria-pressed', 'false');
     }
 });
 
-// Stops whichever scene's audio was playing and resets the button to "off"
-// every time you switch scenes - otherwise, e.g., the cage's ambience would
-// keep playing right over the room or the park. You always start each
-// scene with its sound OFF and have to click to turn it on, rather than it
-// picking up automatically (keeps behavior predictable, and avoids browser
-// autoplay-blocking edge cases). Called from startTransition() below on
-// every scene switch.
+// Stops every OTHER scene's audio (only one plays at a time) and starts the
+// NEW scene's audio automatically IF sound is currently enabled - clicking
+// a nav link is a direct user action, so browsers allow a play() call
+// triggered from inside that click's handler (this is what makes "on by
+// default when clicking the links" actually work, rather than being
+// silently blocked the way a play() call with no click behind it would be).
+// Called from startTransition() below on every scene switch.
 function updateSoundButtonForScene(sceneKey) {
     for (const key in sceneAudio) {
-        sceneAudio[key].pause();
+        if (key !== sceneKey) sceneAudio[key].pause();
     }
-    soundToggleButton.classList.remove('playing');
-    soundToggleButton.setAttribute('aria-pressed', 'false');
     soundToggleButton.title = `Toggle ${sceneKey} sound`;
+
+    if (soundEnabled) {
+        sceneAudio[sceneKey].play().catch((error) => console.warn(`Could not play the ${sceneKey} scene's audio - check the file exists.`, error));
+    } else {
+        sceneAudio[sceneKey].pause();
+    }
 }
-// Set the correct initial title for the starting scene (cage). This has to
-// happen here rather than up near `setupControlsFor('cage')` earlier in the
-// file - sceneAudio/soundToggleButton are declared with `const` further
-// up but not yet *initialized* at that point in the script's top-to-bottom
+// Attempt to start the cage's audio right away on page load too. NOTE: this
+// one will most likely be silently BLOCKED by the browser - true page-load
+// autoplay (with no click/tap having happened yet at all) is what browser
+// autoplay policies specifically exist to prevent, regardless of our own
+// soundEnabled flag. That's expected and fine: soundEnabled stays true
+// either way, and the very first scene switch (a real click) will
+// successfully start the audio at that point instead. This has to happen
+// here rather than up near `setupControlsFor('cage')` earlier in the file -
+// sceneAudio/soundToggleButton are declared with `const` further up but
+// not yet *initialized* at that point in the script's top-to-bottom
 // execution, so calling this any earlier would throw a
 // "Cannot access before initialization" error.
 updateSoundButtonForScene('cage');
+
 
 // ============================================================================
 // ANIMATE
