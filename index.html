@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Document</title>
+  <script type="module" crossorigin src="/assets/index-CqdQLxrm.js"></script>
+  <link rel="stylesheet" crossorigin href="/assets/index-Bp-TF1Fk.css">
+</head>
+<body>
+    <canvas class="webgl"></canvas>
+
+    <!-- ADDED: loading screen, shown until all three scenes finish loading
+         (see onSceneReady() in app.js). Hidden by adding the "hidden" class,
+         not removed from the DOM, so the fade-out transition in style.css
+         can play. -->
+    <div id="loading-screen">
+        <div id="loading-text">loading…</div>
+    </div>
+
+    <!-- ADDED: the nav buttons for switching scenes. Each button's
+         data-scene attribute matches a key in the scenesByKey/camerasByKey
+         lookup tables in app.js ('cage' | 'room' | 'park'). Disabled by
+         default and re-enabled once loading finishes, so you can't click a
+         scene that isn't ready yet. -->
+    <nav id="scene-nav">
+        <button class="nav-link active" data-scene="cage" disabled>The Cage</button>
+        <button class="nav-link" data-scene="room" disabled>The Room</button>
+        <button class="nav-link" data-scene="park" disabled>The Park</button>
+    </nav>
+
+    <!-- CHANGED: this button was originally room-only (hidden elsewhere,
+         see the old updateMusicButtonForScene() in app.js history). Now
+         that every scene has its own looped ambience clip, it's visible by
+         default across all three - see updateSoundButtonForScene() in
+         app.js, which now just resets/retitles it on each scene switch
+         instead of hiding it. -->
+    <button id="music-toggle" class="visible" aria-pressed="false" title="Toggle scene sound">🎵</button>
+
+</body>
+</html>
