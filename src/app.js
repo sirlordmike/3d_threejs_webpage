@@ -70,8 +70,9 @@ dLightCage.position.set(-2, 5, 1);
 dLightCage.target.position.set(0, 0, 0);
 sceneCage.add(ambientCage, dLightCage, dLightCage.target);
 
-loader.load(
-    '/oldman_cage.glb',
+
+
+loader.load(import.meta.env.BASE_URL + 'oldman_cage.glb',
     function (gltf) {
         const model = gltf.scene;
         model.scale.set(10, 10, 10);
@@ -119,14 +120,16 @@ loader.load(
 // Lighting matches your original d1Light approach (a directional light at
 // y=1), increased by 10% as requested in an earlier round.
 // ============================================================================
-const ambientRoom = new THREE.AmbientLight(0xffffff, 1.5); // +10% from the 0.3 we'd settled on
+const ambientRoom = new THREE.AmbientLight(0xffffff, .7); // +10% from the 0.3 we'd settled on
 const d1Light = new THREE.DirectionalLight(0xffffff, 3); // your original was intensity 1 - this is +10%
 d1Light.position.y = 1;
 d1Light.castShadow = true;
 sceneRoom.add(ambientRoom, d1Light);
 
-loader.load(
-    '/the_room.glb',
+
+
+loader.load(import.meta.env.BASE_URL + 'the_room.glb',
+    
     function (gltf) {
         const model = gltf.scene;
         model.scale.set(10, 10, 10);
@@ -140,6 +143,7 @@ loader.load(
                     child.castShadow = true;
                 }
             }
+
         });
 
         sceneRoom.add(model);
@@ -171,8 +175,10 @@ const dLightPark = new THREE.DirectionalLight(0xffffff, 3); // +10% from the 1.6
 dLightPark.castShadow = true;
 scenePark.add(ambientPark, dLightPark, dLightPark.target);
 
+
+
 loader.load(
-    '/newPark.glb',
+    import.meta.env.BASE_URL + 'newPark.glb',
     function (gltf) {
         const model2 = gltf.scene;
         model2.scale.set(10, 10, 10);
@@ -403,9 +409,9 @@ document.querySelectorAll('.nav-link').forEach((button) => {
 //   park_loop.mp3  (~16s, an excerpt from the original 2-minute track)
 // If you rename any of them, just update the matching line below.
 const sceneAudio = {
-    cage: new Audio('/cage_loop.mp3'),
-    room: new Audio('/room_loop.mp3'),
-    park: new Audio('/park_loop.mp3'),
+    cage: new Audio(import.meta.env.BASE_URL + 'cage_loop.mp3'),
+    room: new Audio(import.meta.env.BASE_URL + 'room_loop.mp3'),
+    park: new Audio(import.meta.env.BASE_URL + 'park_loop.mp3'),
 };
 for (const key in sceneAudio) {
     sceneAudio[key].loop = true;
